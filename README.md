@@ -8,6 +8,15 @@
 - в PostgreSQL строится модель звезда в схеме `dwh`
 - в ClickHouse создаются и заполняются витрины в базе `marts`
 
+## Какие отчеты формируются
+
+- отчет по продуктам - `marts.sales_by_products`
+- отчет по клиентам - `marts.sales_by_customers`
+- отчет по времени - `marts.sales_by_time`
+- отчет по магазинам - `marts.sales_by_stores`
+- отчет по поставщикам - `marts.sales_by_suppliers`
+- отчет по качеству продукции - `marts.product_quality`
+
 ## Запуск
 
 ### 1. Поднять контейнер
