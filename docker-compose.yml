@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: bigdata_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pet_shop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/postgres:/docker-entrypoint-initdb.d:ro
+      - ./исходные данные:/data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pet_shop"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: bigdata_clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: marts
+      CLICKHOUSE_USER: spark_user
+      CLICKHOUSE_PASSWORD: spark_pass
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./sql/clickhouse:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --query 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  spark:
+    build:
+      context: .
+      dockerfile: spark/Dockerfile
+    container_name: bigdata_spark
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    working_dir: /opt/spark/work-dir
+    command: ["/bin/bash", "-lc", "sleep infinity"]
+    volumes:
+      - ./app:/opt/spark/work-dir/app
+    environment:
+      PYSPARK_PYTHON: python3
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: pet_shop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_DB: marts
+      CLICKHOUSE_USER: spark_user
+      CLICKHOUSE_PASSWORD: spark_pass
+
+volumes:
+  postgres_data:
+  clickhouse_data:
